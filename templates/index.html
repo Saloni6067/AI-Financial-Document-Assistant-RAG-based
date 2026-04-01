@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LLM Finance Assistant</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        input[type="file"], input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+        }
+
+        button:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+        }
+
+        #spinner {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .answer-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            white-space: pre-wrap;
+        }
+
+        .error {
+            color: red;
+            margin-top: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #007bff;
+            color: white;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LLM Finance Assistant</h1>
+
+        <!-- File Upload -->
+        <div class="form-group">
+            <label for="pdfFile">Upload PDF</label>
+            <input type="file" id="pdfFile" accept=".pdf">
+            <div id="fileError" class="error"></div>
+        </div>
+        <button id="uploadBtn">Upload File</button>
+
+        <!-- Ask question -->
+        <div class="form-group" style="margin-top:30px;">
+            <label for="query">Ask a question</label>
+            <input type="text" id="query" placeholder="Type your question here">
+        </div>
+        <button id="askBtn">Ask</button>
+
+        <!-- Spinner -->
+        <div id="spinner">
+            <img src="https://i.gifer.com/ZZ5H.gif" alt="Loading..." width="50">
+            <p>Generating answer, please wait...</p>
+        </div>
+
+        <!-- Answer box -->
+        <div id="answer" class="answer-box"></div>
+
+        <!-- Example CSV table -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Uploaded On</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="csvBody">
+                <tr>
+                    <td>sample_financial_report.pdf</td>
+                    <td>2026-03-29</td>
+                    <td>Uploaded</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const uploadBtn = document.getElementById("uploadBtn");
+        const askBtn = document.getElementById("askBtn");
+        const pdfFile = document.getElementById("pdfFile");
+        const fileError = document.getElementById("fileError");
+        const spinner = document.getElementById("spinner");
+        const answerBox = document.getElementById("answer");
+
+        // ---------------------------
+        // File upload validation
+        // ---------------------------
+        uploadBtn.addEventListener("click", async () => {
+            fileError.textContent = "";
+            if (!pdfFile.files.length) {
+                fileError.textContent = "Please select a PDF before uploading!";
+                return;
+            }
+
+            const fileData = new FormData();
+            fileData.append("file", pdfFile.files[0]);
+
+            try {
+                const res = await fetch("/upload/", {
+                    method: "POST",
+                    body: fileData
+                });
+
+                if (res.ok) {
+                    alert("File uploaded successfully!");
+                } else {
+                    alert("Upload failed!");
+                }
+            } catch (err) {
+                alert("Error uploading file: " + err);
+            }
+        });
+
+        // ---------------------------
+        // Ask question with spinner
+        // ---------------------------
+        askBtn.addEventListener("click", async () => {
+            const query = document.getElementById("query").value.trim();
+            if (!query) {
+                answerBox.textContent = "Please type a question!";
+                return;
+            }
+
+            spinner.style.display = "block";
+            answerBox.textContent = "";
+
+            try {
+                const res = await fetch("/ask/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ query })
+                });
+
+                const data = await res.json();
+                answerBox.textContent = data.answer || "No answer returned.";
+
+            } catch (err) {
+                answerBox.textContent = "Error: " + err;
+            } finally {
+                spinner.style.display = "none";
+            }
+        });
+    </script>
+</body>
+</html>
